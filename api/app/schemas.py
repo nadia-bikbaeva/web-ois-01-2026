@@ -49,6 +49,7 @@ class EventUpdate(BaseModel):
 
 class EventRead(EventBase):
     id: int
+    free_seats: int = Field(examples=[38])
 
 
 class EventPage(BaseModel):
@@ -56,6 +57,16 @@ class EventPage(BaseModel):
     total: int
     page: int
     size: int
+
+
+class RegistrationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    user_id: int
+    status: str
+    created_at: AwareDatetime
 
 
 class ErrorResponse(BaseModel):

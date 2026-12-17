@@ -8,8 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import SessionDep, violated_constraint
-from app.models import Club, Event, Room
-from app.schemas import ErrorResponse, EventCreate, EventPage, EventRead, EventUpdate
+from app.models import Club, Event, Registration, Room
+from app.schemas import ErrorResponse, EventBase, EventCreate, EventPage, EventRead, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["Мероприятия"])
 
@@ -18,6 +18,26 @@ CONFLICT = {409: {"model": ErrorResponse, "description": "Нарушено би�
 
 TOMSK = timezone(timedelta(hours=7))  # часовой пояс вуза: границы дат в фильтрах
 ACTIVE = ("pending", "published")     # статусы, при которых мероприятие держит аудиторию
+
+
+def active_counts(session: Session, event_ids: list[int]) -> dict[int, int]:
+    """Один запрос на всю страницу: число активных записей по каждому мероприятию."""
+    if not event_ids:
+        return {}
+    rows = session.execute(
+        select(Registration.event_id, func.count())
+        .where(Registration.event_id.in_(event_ids), Registration.status == "active")
+        .group_by(Registration.event_id)
+    ).all()
+    return dict(rows)
+
+
+def serialize_event(event: Event, taken: int) -> dict:
+    return {
+        "id": event.id,
+        "free_seats": event.capacity - taken,
+        **{name: getattr(event, name) for name in EventBase.model_fields},
+    }
 
 
 def get_event_or_404(session: Session, event_id: int) -> Event:
@@ -94,12 +114,20 @@ def list_events(
     items = session.scalars(
         query.order_by(Event.starts_at, Event.id).offset((page - 1) * size).limit(size)
     ).all()
-    return {"items": items, "total": total, "page": page, "size": size}
+    taken = active_counts(session, [e.id for e in items])
+    return {
+        "items": [serialize_event(e, taken.get(e.id, 0)) for e in items],
+        "total": total,
+        "page": page,
+        "size": size,
+    }
 
 
 @router.get("/{event_id}", response_model=EventRead, responses=NOT_FOUND, summary="Одно мероприятие")
 def get_event(event_id: int, session: SessionDep):
-    return get_event_or_404(session, event_id)
+    event = get_event_or_404(session, event_id)
+    taken = active_counts(session, [event.id]).get(event.id, 0)
+    return serialize_event(event, taken)
 
 
 @router.post(
@@ -120,7 +148,7 @@ def create_event(payload: EventCreate, session: SessionDep):
     event = Event(**data, author=club.organizers[0])
     session.add(event)
     commit_or_409(session)
-    return event
+    return serialize_event(event, 0)
 
 
 @router.patch(
@@ -143,7 +171,8 @@ def update_event(event_id: int, payload: EventUpdate, session: SessionDep):
     for name, value in checked.items():
         setattr(event, name, value)
     commit_or_409(session)
-    return event
+    taken = active_counts(session, [event.id]).get(event.id, 0)
+    return serialize_event(event, taken)
 
 
 @router.delete(
