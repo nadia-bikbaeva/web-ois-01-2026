@@ -65,3 +65,30 @@ CREATE TABLE registrations (
 
 CREATE UNIQUE INDEX registrations_one_active on registrations (event_id, user_id)
     WHERE status = 'active';
+
+CREATE TABLE tags (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            text NOT NULL UNIQUE
+);
+
+CREATE TABLE event_tags (
+    event_id        bigint NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    tag_id          bigint NOT NULL REFERENCES tags (id),
+    PRIMARY KEY (event_id, tag_id)
+);
+
+CREATE TABLE reviews (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id        bigint NOT NULL,
+    user_id         bigint NOT NULL,
+    rating          integer NOT NULL,
+    comment         text,
+    created_at      timestamptz NOT NULL DEFAULT now(),
+
+    CONSTRAINT reviews_event_fk FOREIGN KEY (event_id)
+        REFERENCES events (id) ON DELETE CASCADE,
+    CONSTRAINT reviews_user_fk FOREIGN KEY (user_id)
+        REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT reviews_rating_range CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT reviews_one_per_student UNIQUE (event_id, user_id)
+);
