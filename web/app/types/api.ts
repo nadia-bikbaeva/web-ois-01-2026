@@ -25,6 +25,16 @@ export interface EventItem {
   free_seats: number
 }
 
+export interface EventPayload {
+  title: string
+  description: string
+  club_id: number | null
+  room_id: number | null
+  starts_at: string
+  ends_at: string
+  capacity: number
+}
+
 export interface EventPage {
   items: EventItem[]
   total: number

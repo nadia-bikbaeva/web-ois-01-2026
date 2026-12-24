@@ -63,6 +63,8 @@ a { color: var(--accent-ink); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .event__description { font-size: 1.125rem; }
+a.button { display: inline-block; text-decoration: none; }
+.event__edit { margin-top: 16px; }
 
 .error__code { font-size: 4rem; font-weight: 700; color: var(--accent); margin: 0; }
 .button {
