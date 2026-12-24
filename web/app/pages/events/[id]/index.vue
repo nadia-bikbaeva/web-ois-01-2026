@@ -74,5 +74,8 @@ useSeoMeta({
 
     <RegisterButton v-if="event.status === 'published'" :event="event" @changed="refresh()" />
     <NuxtLink v-if="canManage" :to="`/events/${event.id}/edit`" class="button event__edit">Изменить</NuxtLink>
+    <ClientOnly>
+      <ParticipantsList v-if="canManage" :event-id="event.id" />
+    </ClientOnly>
   </article>
 </template>
