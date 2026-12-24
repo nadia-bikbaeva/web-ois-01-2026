@@ -46,7 +46,12 @@ useSeoMeta({ title: 'Вход', robots: 'noindex' })
       <span>Пароль</span>
       <input v-model="password" type="password" autocomplete="current-password" required>
     </label>
+    <p v-if="route.query.registered" class="form__hint">Аккаунт создан, но войти автоматически не удалось — войдите с новым паролем.</p>
     <p v-if="error" class="form__error" role="alert">{{ error }}</p>
     <button class="button" :disabled="pending">{{ pending ? 'Входим…' : 'Войти' }}</button>
+    <p class="form__hint">
+      Нет аккаунта?
+      <NuxtLink :to="{ path: '/register', query: route.query }">Зарегистрироваться</NuxtLink>
+    </p>
   </form>
 </template>
