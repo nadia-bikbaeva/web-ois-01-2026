@@ -44,6 +44,8 @@ a { color: var(--accent-ink); }
 }
 .card p { margin: 0; }
 .card__club { color: var(--accent-ink); font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.card__club a { color: inherit; text-decoration: none; }
+.card__club a:hover { text-decoration: underline; }
 .card__title { font-size: 1.25rem; margin: 4px 0 8px; }
 .card__title a { color: var(--ink); text-decoration: none; }
 .card__title a:hover { color: var(--accent-ink); }
@@ -63,6 +65,7 @@ a { color: var(--accent-ink); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .event__description { font-size: 1.125rem; }
+.club__description { color: var(--muted); font-size: 1.125rem; margin: 0 0 24px; }
 
 .error__code { font-size: 4rem; font-weight: 700; color: var(--accent); margin: 0; }
 .button {
