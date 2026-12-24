@@ -8,7 +8,8 @@ from app.db import SessionDep
 from app.models import User, AuthSession, Club
 from app.security import SESSION_COOKIE, token_digest
 
-def get_current_user(request: Request, session: SessionDep) -> User:
+
+def get_optional_user(request: Request, session: SessionDep) -> User | None:
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         auth = session.scalars(select(AuthSession).where(
@@ -17,9 +18,19 @@ def get_current_user(request: Request, session: SessionDep) -> User:
         )).first()
         if auth is not None and auth.user.is_active:
             return auth.user
-    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Нужно войти в систему")
+    return None
+
+
+def get_current_user(request: Request, session: SessionDep) -> User:
+    user = get_optional_user(request, session)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Нужно войти в систему")
+    return user
+
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
 
 def ensure_can_manage(user: User, club: Club) -> None:
     if user.role == "admin":
