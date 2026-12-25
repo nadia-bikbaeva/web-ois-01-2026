@@ -11,8 +11,14 @@ const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 
 const { data: clubs } = await useFetch<Club[]>('/api/clubs')
 
-const { data: afisha, error } = await useFetch<EventPage>('/api/events', {
+const { data: afisha, error, refresh } = await useFetch<EventPage>('/api/events', {
   query: { club_id: clubId, page, size: PAGE_SIZE },
+})
+
+const lastUpdate = useLiveUpdate()
+watch(lastUpdate, (update) => {
+  if (update?.status === 'published' && !afisha.value?.items.some(e => e.id === update.event_id))
+    refresh()
 })
 
 if (error.value) {

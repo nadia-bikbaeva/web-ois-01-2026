@@ -6,6 +6,8 @@ const config = useRuntimeConfig()
 
 const { data: event, error, refresh } = await useFetch<EventItem>(() => `/api/events/${route.params.id}`)
 
+const liveStatus = useEventStatus(() => event.value!)
+
 if (error.value) {
   const notFound = error.value.status === 404 || error.value.status === 422
   throw createError({
@@ -63,6 +65,6 @@ useSeoMeta({
 
     <p class="event__description">{{ event.description }}</p>
 
-    <RegisterButton v-if="event.status === 'published'" :event="event" @changed="refresh()" />
+    <RegisterButton v-if="liveStatus === 'published'" :event="event" @changed="refresh()" />
   </article>
 </template>

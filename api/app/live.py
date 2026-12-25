@@ -16,8 +16,10 @@ logger= logging.getLogger("app.live")
 LISTEN_DSN = make_url(DATABASE_URL).set(drivername="postgresql").render_as_string(hide_password=False)
 
 def notify_seats(session: Session, event_id: int) -> None:
-    free = session.scalar(select(FREE_SEATS).where(Event.id == event_id))
-    payload = json.dumps({"event_id": event_id, "free_seats": free})
+    free, status = session.execute(
+        select(FREE_SEATS, Event.status).where(Event.id == event_id)
+    ).one()
+    payload = json.dumps({"event_id": event_id, "free_seats": free, "status": status})
     session.execute(select(func.pg_notify(CHANNEL, payload)))
 
 def seats_snapshot(session: Session) -> list[dict]:
