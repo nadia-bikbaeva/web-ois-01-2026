@@ -83,6 +83,10 @@ a { color: var(--accent-ink); }
   text-decoration: underline; cursor: pointer;
 }
 
+/* Шапка: индикатор связи */
+.header__status { display: inline-flex; align-items: center; gap: 6px; color: #8fa8bc; }
+.header__status--connected { color: #8fe3b0; }
+
 /* Формы */
 .form { display: flex; flex-direction: column; gap: 16px; max-width: 420px; }
 .form--wide { max-width: 720px; }

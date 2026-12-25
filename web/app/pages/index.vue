@@ -21,6 +21,10 @@ watch(lastUpdate, (update) => {
     refresh()
 })
 
+// после возвращения из скрытой вкладки перечитываем афишу (статусы и состав могли измениться)
+const wakeUp = useWakeUp()
+watch(wakeUp, () => refresh())
+
 if (error.value) {
   throw createError({ status: 502, statusText: 'Bad Gateway', message: 'Не удалось загрузить афишу', fatal: true })
 }

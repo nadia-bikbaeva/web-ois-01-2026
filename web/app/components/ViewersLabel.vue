@@ -13,9 +13,24 @@ function open(id: number) {
   })
 }
 
-onMounted(() => open(props.eventId))
+function close() {
+  source?.close()
+  source = undefined
+}
+
+// Скрытая дольше минуты вкладка закрывает поток зрителей — сервер снимает подписку,
+// и «Сейчас смотрят» у остальных честно уменьшается.
+const visibility = useTabVisibility(() => open(props.eventId), close)
+
+onMounted(() => {
+  open(props.eventId)
+  visibility.start()
+})
 watch(() => props.eventId, open)
-onBeforeUnmount(() => source?.close())
+onBeforeUnmount(() => {
+  visibility.stop()
+  close()
+})
 </script>
 
 <template>

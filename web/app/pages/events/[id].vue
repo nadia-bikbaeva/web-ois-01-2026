@@ -8,6 +8,10 @@ const { data: event, error, refresh } = await useFetch<EventItem>(() => `/api/ev
 
 const liveStatus = useEventStatus(() => event.value!)
 
+// после возвращения из скрытой вкладки перечитываем мероприятие (статус и места могли измениться)
+const wakeUp = useWakeUp()
+watch(wakeUp, () => refresh())
+
 if (error.value) {
   const notFound = error.value.status === 404 || error.value.status === 422
   throw createError({
