@@ -73,3 +73,36 @@ class SeatsHub:
                 await asyncio.sleep(2)
 
 hub = SeatsHub()
+
+
+class ViewersHub:
+    """Счётчик зрителей живёт в памяти процесса — у каждого воркера API он свой."""
+
+    def __init__(self) -> None:
+        self._viewers: dict[int, set[Subscription]] = {}
+
+    def subscribe(self, event_id: int) -> Subscription:
+        subscription = Subscription()
+        self._viewers.setdefault(event_id, set()).add(subscription)
+        self._publish(event_id)
+        return subscription
+
+    def unsubscribe(self, event_id: int, subscription: Subscription) -> None:
+        subscribers = self._viewers.get(event_id)
+        if subscribers is not None:
+            subscribers.discard(subscription)
+            if not subscribers:
+                del self._viewers[event_id]
+        self._publish(event_id)
+
+    def _publish(self, event_id: int) -> None:
+        payload = json.dumps({"event_id": event_id, "viewers": len(self._viewers.get(event_id, ()))})
+        for subscription in list(self._viewers.get(event_id, ())):
+            try:
+                subscription.queue.put_nowait(payload)
+            except asyncio.QueueFull:
+                subscription.dropped = True
+                self._viewers[event_id].discard(subscription)
+
+
+viewers_hub = ViewersHub()

@@ -53,6 +53,7 @@ useSeoMeta({
     <NuxtLink to="/" class="back">← Вся афиша</NuxtLink>
     <p class="card__club">{{ event.club?.name }}</p>
     <h1>{{ event.title }}</h1>
+    <p><ViewersLabel :event-id="event.id" /></p>
 
     <dl class="facts">
       <dt>Когда</dt>

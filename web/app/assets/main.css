@@ -52,6 +52,7 @@ a { color: var(--accent-ink); }
 
 .card__seats { margin-top: 8px; }
 .seats { color: var(--accent-ink); font-weight: 500; border-radius: 4px; transition: background-color 0.6s; }
+.viewers { color: var(--muted); }
 .seats--none { color: var(--warn); }
 .seats--changed { background-color: #d9f3fd; }
 

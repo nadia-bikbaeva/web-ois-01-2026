@@ -23,7 +23,14 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/api/**': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/**` },
+    // штатный прокси h3 не обрывает upstream при закрытии вкладки, поэтому
+    // SSE (/api/live/**) идёт через server/routes/api/live, а остальные API — через прокси
+    '/api/auth/**': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/auth/**` },
+    '/api/events/**': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/events/**` },
+    '/api/me/**': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/me/**` },
+    '/api/clubs/**': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/clubs/**` },
+    '/api/rooms': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/rooms` },
+    '/api/health': { proxy: `${process.env.API_INTERNAL_URL ?? 'http://localhost:8000'}/api/health` },
   },
 
   vite: polling ? { server: { watch: { usePolling: true, interval: 300 } } } : {},
