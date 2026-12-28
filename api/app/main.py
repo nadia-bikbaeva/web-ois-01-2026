@@ -1,7 +1,9 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 
 from app.live import hub
 from app.logs import RequestLogMiddleware, setup_logging
@@ -34,7 +36,36 @@ app = FastAPI(
     openapi_tags=TAGS,
 )
 
+class UnhandledExceptionMiddleware:
+    """Ловит необработанные исключения внутри RequestLogMiddleware:
+    пишет ERROR с request_id и трассировкой, клиенту возвращает 500 без деталей.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logging.getLogger("app").error(
+                "Необработанная ошибка: %s %s",
+                scope["method"], scope["path"],
+                exc_info=(type(exc), exc, exc.__traceback__),
+                extra={"method": scope["method"], "path": scope["path"]},
+            )
+            response = JSONResponse(status_code=500, content={"detail": "Внутренняя ошибка сервера"})
+            await response(scope, receive, send)
+
+
+app.add_middleware(UnhandledExceptionMiddleware)
 app.add_middleware(RequestLogMiddleware)
+
 
 app.include_router(system.router)
 app.include_router(catalog.router)

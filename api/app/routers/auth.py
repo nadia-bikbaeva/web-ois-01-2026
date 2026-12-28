@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, status, HTTPException, Response, Request
@@ -19,6 +20,8 @@ from app.security import (
 router = APIRouter(prefix="/api/auth", tags=["Вход"])
 
 UNAUTHORIZED = {401: {"model": ErrorResponse, "description": "Не выполнен вход"}}
+logger = logging.getLogger("app.auth")
+
 
 @router.post(
     "/register",
@@ -54,8 +57,16 @@ def login(payload: LoginRequest, response: Response, session: SessionDep):
         select(User).where(func.lower(User.email) == payload.email.strip().lower())
     ).first()
     if not verify_password(user.password_hash if user else None, payload.password):
+        logger.warning(
+            "Неудачный вход: %s", payload.email,
+            extra={"action": "login_failed", "email": payload.email},
+        )
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверный email или пароль")
     if not user.is_active:
+        logger.warning(
+            "Неудачный вход (аккаунт неактивен): %s", payload.email,
+            extra={"action": "login_failed", "email": payload.email, "reason": "inactive"},
+        )
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверный email или пароль")
 
     token = new_session_token()

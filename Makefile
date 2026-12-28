@@ -66,6 +66,12 @@ TEST_DB_URL := postgresql+psycopg://webois:webois@db:5432/webois_test
 test:
 	docker compose exec -e DATABASE_URL=$(TEST_DB_URL) -e ENVIRONMENT=test api pytest $(a)
 
+test-fast:
+	docker compose exec -e DATABASE_URL=$(TEST_DB_URL) -e ENVIRONMENT=test api pytest -m "not slow" $(a)
+
+cov:
+	docker compose exec -e DATABASE_URL=$(TEST_DB_URL) -e ENVIRONMENT=test api pytest --cov=app --cov-report=term-missing $(a)
+
 # FRONT
 
 web-deps:

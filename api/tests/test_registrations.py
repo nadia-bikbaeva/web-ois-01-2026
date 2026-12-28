@@ -1,5 +1,4 @@
 import logging
-import logging
 
 from tests.conftest import in_days
 
@@ -68,3 +67,23 @@ def test_registration_is_logged(client_for, world, make_event, caplog):
         register(client_for(world["anna"]), event)
     record = next(r for r in caplog.records if getattr(r, "action", None) == "register")
     assert (record.event_id, record.user_id) == (event.id, world["anna"].id)
+
+
+def test_rejections_are_logged_with_reason(client_for, world, make_event, caplog):
+    not_published = make_event(status="pending", starts_at=in_days(1, 10), ends_at=in_days(1, 12))
+    already_started = make_event(starts_at=in_days(0, 0), ends_at=in_days(1, 0))
+    full = make_event(capacity=1, starts_at=in_days(1, 18), ends_at=in_days(1, 20))
+
+    anna = client_for(world["anna"])
+    boris = client_for(world["boris"])
+
+    with caplog.at_level(logging.WARNING, logger="app.registrations"):
+        assert anna.post(f"/api/events/{not_published.id}/registrations").status_code == 409
+        assert anna.post(f"/api/events/{already_started.id}/registrations").status_code == 409
+        assert anna.post(f"/api/events/{full.id}/registrations").status_code == 201
+        assert anna.post(f"/api/events/{full.id}/registrations").status_code == 409
+        assert boris.post(f"/api/events/{full.id}/registrations").status_code == 409
+
+    reasons = {getattr(r, "reason", None) for r in caplog.records
+               if getattr(r, "action", None) == "register_rejected"}
+    assert reasons == {"not_published", "already_started", "already_registered", "no_seats"}
