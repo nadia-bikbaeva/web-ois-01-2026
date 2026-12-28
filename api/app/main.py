@@ -29,9 +29,9 @@ TAGS = [
     {"name": "Служебное", "description": "Проверка, что сервис жив."},
 ]
 
-async def domain_error(requset: Request, exc: DomainError) -> JSONResponse:
+async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
     code = next(code for kind, code in HTTP_STATUS.items() if isinstance(exc, kind))
-    return JSONResponse({ "detail": exc.detail }, status_code=code)
+    return JSONResponse({"detail": exc.detail}, status_code=code)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -48,6 +48,7 @@ app = FastAPI(
 )
 
 app.add_middleware(RequestLogMiddleware)
+app.add_exception_handler(DomainError, domain_error)
 
 app.include_router(system.router)
 app.include_router(catalog.router)

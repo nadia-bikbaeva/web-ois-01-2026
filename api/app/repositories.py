@@ -118,3 +118,11 @@ class RegistrationRepository:
 
     def add(self, registration: Registration) -> None:
         self.session.add(registration)
+
+
+class UserRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def add(self, user: User) -> None:
+        self.session.add(user)

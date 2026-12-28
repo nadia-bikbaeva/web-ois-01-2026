@@ -4,7 +4,10 @@ from pydantic import ValidationError
 from app.settings import Settings, DEV_SECRET
 
 
-def test_default_are_for_development():
+def test_default_are_for_development(monkeypatch):
+    # Тест проверяет дефолты, а не окружение: в контейнере COOKIE_SECURE=0
+    # приходит из .env (через env_file docker compose), поэтому убираем его.
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
     settings = Settings(_env_file=None)
     assert settings.environment in ("dev", "test")
     assert settings.cookie_secure is True
