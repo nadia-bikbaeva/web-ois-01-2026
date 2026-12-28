@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, func
+from sqlalchemy import delete, select, func
 from sqlalchemy.orm import Session, selectinload, with_expression
 
 from app.models import Club, Room, Registration, Event, User, OutboxMessage, FREE_SEATS
@@ -123,16 +123,54 @@ class OutboxRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def add(self, *, kind: str, recipient: str, subject: str, body: str) -> None:
-        self.session.add(OutboxMessage(kind=kind, recipient=recipient, subject=subject, body=body))
+    def add(self, *, kind: str, recipient: str, subject: str, body: str, event_id: int | None = None) -> None:
+        self.session.add(
+            OutboxMessage(kind=kind, recipient=recipient, subject=subject, body=body, event_id=event_id)
+        )
 
-    def take_pending(self, limit: int, max_attempts: int) -> list[OutboxMessage]:
+    def take_pending(self, limit: int, max_attempts: int, *, skip_locked: bool = True) -> list[OutboxMessage]:
         return list(
             self.session.scalars(
                 select(OutboxMessage)
                 .where(OutboxMessage.sent_at.is_(None), OutboxMessage.attempts < max_attempts)
                 .order_by(OutboxMessage.id)
                 .limit(limit)
-                .with_for_update(skip_locked=True)
+                .with_for_update(skip_locked=skip_locked)
             )
         )
+
+    def has_event_message(self, kind: str, event_id: int) -> bool:
+        return bool(
+            self.session.scalar(
+                select(OutboxMessage.id)
+                .where(OutboxMessage.kind == kind, OutboxMessage.event_id == event_id)
+                .limit(1)
+            )
+        )
+
+    def count_pending(self, max_attempts: int) -> int:
+        return self.session.scalar(
+            select(func.count())
+            .select_from(OutboxMessage)
+            .where(OutboxMessage.sent_at.is_(None), OutboxMessage.attempts < max_attempts)
+        )
+
+    def count_exhausted(self, max_attempts: int) -> int:
+        return self.session.scalar(
+            select(func.count())
+            .select_from(OutboxMessage)
+            .where(OutboxMessage.sent_at.is_(None), OutboxMessage.attempts >= max_attempts)
+        )
+
+    def oldest_undelivered(self) -> datetime | None:
+        return self.session.scalar(
+            select(func.min(OutboxMessage.created_at)).where(OutboxMessage.sent_at.is_(None))
+        )
+
+    def delete_delivered_older_than(self, threshold: datetime) -> int:
+        result = self.session.execute(
+            delete(OutboxMessage).where(
+                OutboxMessage.sent_at.is_not(None), OutboxMessage.sent_at < threshold
+            )
+        )
+        return result.rowcount or 0

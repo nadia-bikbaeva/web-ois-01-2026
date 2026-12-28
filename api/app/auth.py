@@ -43,3 +43,12 @@ def ensure_can_manage(user: User, club: Club) -> None:
     if can_manage(user, club):
         return
     raise Forbidden(f"Вы не организатор клуба «{club.name}»")
+
+
+def ensure_admin(user: CurrentUser) -> User:
+    if user.role != "admin":
+        raise Forbidden("Только для администратора")
+    return user
+
+
+AdminUser = Annotated[User, Depends(ensure_admin)]

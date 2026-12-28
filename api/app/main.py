@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.live import hub
 from app.logs import RequestLogMiddleware, setup_logging
-from app.routers import auth, registrations, catalog, events, me, system, live
+from app.routers import auth, registrations, catalog, events, me, system, live, admin
 from app.admin import setup_admin
 from app.settings import settings
 from app.errors import Conflict, DomainError, Forbidden, Invalid, NotFound
@@ -52,7 +52,10 @@ app = FastAPI(
 
 app.add_middleware(RequestLogMiddleware)
 
+app.add_exception_handler(DomainError, domain_error)
+
 app.include_router(system.router)
+app.include_router(admin.router)
 app.include_router(catalog.router)
 app.include_router(events.router)
 app.include_router(auth.router)

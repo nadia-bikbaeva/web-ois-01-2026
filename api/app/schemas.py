@@ -108,3 +108,11 @@ class LoginRequest(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str = Field(examples=["Мероприятие не найдено"])
+
+
+class OutboxStats(BaseModel):
+    pending: int = Field(description="Ждут доставки")
+    exhausted: int = Field(description="Исчерпали попытки, не доставлены")
+    oldest_undelivered_age_seconds: float | None = Field(
+        description="Возраст самого старого недоставленного сообщения, в секундах"
+    )

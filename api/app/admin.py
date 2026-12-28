@@ -109,16 +109,27 @@ class EventAdmin(ModelView, model=Event):
         Event.reject_reason: "Причина отклонения",
     }
 
-    async def on_model_change(self, data: dict, model: Event, is_created: bool, request: Request) -> None:
-        fields = {
+    @staticmethod
+    def _event_fields(data: dict) -> dict:
+        return {
+            "title": data["title"],
+            "description": data.get("description") or "",
             "club_id": int(data["club"]),
             "room_id": int(data["room"]),
             "starts_at": data["starts_at"],
             "ends_at": data["ends_at"],
             "capacity": data["capacity"],
         }
+
+    async def on_model_change(self, data: dict, model: Event, is_created: bool, request: Request) -> None:
+        fields = self._event_fields(data)
+        user_id = int(get_current_user_id(request))
         with SessionLocal() as session:
-            EventService(UnitOfWork(session)).check_rules(fields, event_id=None if is_created else model.id)
+            service = EventService(UnitOfWork(session))
+            if is_created:
+                service.check_rules(fields)
+            else:
+                service.update(session.get(User, user_id), model.id, fields)
 
     async def _set_status(self, request: Request, new_status: str) -> RedirectResponse:
         pks = [pk for pk in request.query_params.get("pks", "").split(",") if pk]

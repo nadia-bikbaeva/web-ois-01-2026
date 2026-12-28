@@ -160,6 +160,9 @@ class OutboxMessage(Base):
     recipient: Mapped[str]
     subject: Mapped[str]
     body: Mapped[str]
+    event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("events.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     attempts: Mapped[int] = mapped_column(Integer, server_default="0")
     last_error: Mapped[str | None]
